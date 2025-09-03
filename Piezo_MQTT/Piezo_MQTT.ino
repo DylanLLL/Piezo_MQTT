@@ -1,42 +1,24 @@
 #include <WiFi.h>
 #include <PubSubClient.h>
-
-// ---------- USER CONFIG ----------
-const char* ssid     = "Dylan";
-const char* password = "koenigsegg";
-const char* mqttServer = "192.168.43.241";
-const int   mqttPort   = 1884;
-const char* clientID   = "cluster_1";
-const char* topic      = "piezo/2/sensor";
-
-// ---------- Piezo Inputs ----------
-// const int piezoPins[] = {32, 33, 34, 35};  // ADC1 pins
-// const int piezoCount = sizeof(piezoPins) / sizeof(piezoPins[0]);
-const int piezoPins[] = {32};  // ADC1 pins
-const int piezoCount = 1;
-float smoothedValues[piezoCount] = {0};
-
-// ---------- Settings ----------
-const float alpha           = 0.10;
-const float noiseThreshold  = 50.0;
-const float maxIncrement    = 10.0;
-const float decayRatePS     = 6.0;
-const unsigned long interval         = 30;
-const unsigned long publishInterval  = 50;
+#include "config.h"
 
 WiFiClient espClient;
 PubSubClient client(espClient);
 
-float energyLevel = 0.0;
-
-unsigned long prevMillis        = 0;
-unsigned long lastPublishMillis = 0;
-
-// ---------- Helpers ----------
+// ---------- Functions ----------
 float mapFloat(float x, float in_min, float in_max,
                float out_min, float out_max)
 {
   return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
+}
+
+void triggerLamp(int idx, int ledPin){
+  if (analogRead(piezoPins[idx]) != 0){
+    digitalWrite(ledPin, LOW);
+  }
+  else{
+    digitalWrite(ledPin, HIGH);
+  }
 }
 
 void setupWiFi() {
@@ -54,6 +36,7 @@ void reconnectMQTT() {
     Serial.println("Connecting to MQTT...");
     if (client.connect(clientID)) {
       Serial.println("connected");
+      digitalWrite(LED_BUILTIN, HIGH);
     } else {
       Serial.print("failed, rc=");
       Serial.print(client.state());
@@ -66,6 +49,16 @@ void setup() {
   Serial.begin(115200);
   setupWiFi();
   client.setServer(mqttServer, mqttPort);
+
+  pinMode(LED1,OUTPUT);
+  pinMode(LED2,OUTPUT);
+  pinMode(LED3,OUTPUT);
+  pinMode(LED4,OUTPUT);
+  pinMode(LED_BUILTIN, OUTPUT);
+  digitalWrite(LED1, HIGH);
+  digitalWrite(LED2, HIGH);
+  digitalWrite(LED3, HIGH);
+  digitalWrite(LED4, HIGH);
 }
 
 void loop() {
@@ -93,15 +86,18 @@ void loop() {
     // --- Add increments to energy level ---
     if (totalIncrement > 0) {
       energyLevel += totalIncrement;
-    } else if (energyLevel > 0) {
+    } 
+    else if (energyLevel > 0) {
       float decay = (decayRatePS * dt) / 1000.0;
       energyLevel -= decay;
       if (energyLevel < 0.0) energyLevel = 0.0;
     }
 
     // --- Debug ---
-    Serial.print("Energy Level: ");
-    Serial.println(energyLevel);
+    // Serial.print("Energy Level: ");
+    // Serial.println(energyLevel);
+    Serial.print("Raw Energy: ");
+    Serial.println(analogRead(piezoPins[0]));
   }
 
   // --- MQTT Publish ---
@@ -110,5 +106,15 @@ void loop() {
     char payload[16];
     dtostrf(energyLevel, 6, 2, payload);
     client.publish(topic, payload);
+  }
+
+  // triggerLamp(0, LED1);
+  triggerLamp(0, LED1);
+
+  if (Serial.available()){
+    String input = Serial.readStringUntil('\n');
+    input.trim();
+
+    
   }
 }

@@ -25,7 +25,7 @@ def on_message(client, userdata, msg):
         print("Invalid message:", payload, "from topic:", topic, "| Error:", e)
 
 # MQTT setup
-broker_ip = "192.168.43.222"  # change this to your broker's IP
+broker_ip = "192.168.149.222"  # change this to your broker's IP
 # client = mqtt.Client(client_id="central_controller", callback_api_version=4)
 client = mqtt.Client()
 client.on_message = on_message
