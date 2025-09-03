@@ -1,5 +1,5 @@
 // ---------- USER‑TUNABLE PARAMETERS ----------
-const int   piezoPin        = 34;      // ADC1 pin on ESP32
+const int   piezoPin        = 32;      // ADC1 pin on ESP32
 const float alpha           = 0.10;    // low‑pass filter factor (0–1)
 const float noiseThreshold  = 50.0;   // ignore anything below this (0‑4095 scale)
 const float maxIncrement    = 10.0;    // hardest stomp adds this much per update
