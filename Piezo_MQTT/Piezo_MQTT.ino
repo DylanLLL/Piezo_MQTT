@@ -2,6 +2,11 @@
 #include <PubSubClient.h>
 #include "config.h"
 
+const int debounceDelay = 150;
+const int threshold = 850;       
+unsigned long lastTriggerTime[4]; 
+bool ledState[4];  
+
 WiFiClient espClient;
 PubSubClient client(espClient);
 
@@ -12,12 +17,40 @@ float mapFloat(float x, float in_min, float in_max,
   return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
 }
 
+// void triggerLamp(int idx, int ledPin){
+//   if (analogRead(piezoPins[idx]) != 0){
+//     digitalWrite(ledPin, LOW);
+//   }
+//   else{
+//     digitalWrite(ledPin, HIGH);
+//   }
+// }
+
+// void triggerLamp(int idx, int ledPin){
+//   int piezoValue = analogRead(piezoPins[idx]);
+
+//   if (piezoValue > threshold) {   // only react if stomp is strong enough
+//     unsigned long currentTime = millis();
+//     if (currentTime - lastTriggerTime[idx] > debounceDelay) {
+//       // Toggle LED state
+//       ledState[idx] = !ledState[idx];
+//       digitalWrite(ledPin, ledState[idx] ? LOW : HIGH);
+//       lastTriggerTime[idx] = currentTime;
+//     }
+//   }
+// }
+
 void triggerLamp(int idx, int ledPin){
-  if (analogRead(piezoPins[idx]) != 0){
-    digitalWrite(ledPin, LOW);
-  }
-  else{
-    digitalWrite(ledPin, HIGH);
+  int piezoValue = analogRead(piezoPins[idx]);
+
+  if (piezoValue > threshold) {   // only react if stomp is strong enough
+    unsigned long currentTime = millis();
+    if (currentTime - lastTriggerTime[idx] > debounceDelay) {
+      // Toggle LED state
+      ledState[idx] = !ledState[idx];
+      digitalWrite(ledPin, ledState[idx] ? LOW : HIGH);
+      lastTriggerTime[idx] = currentTime;
+    }
   }
 }
 
@@ -42,6 +75,43 @@ void reconnectMQTT() {
       Serial.print(client.state());
       delay(2000);
     }
+  }
+}
+
+// -------- Serial Parser --------
+void serialEvent() {
+  while (Serial.available()) {
+    char inChar = (char)Serial.read();
+    if (inChar == '\n') {  // command ended
+      stringComplete = true;
+    } else {
+      inputString += inChar;
+    }
+  }
+}
+
+void handleSerialCommand() {
+  if (stringComplete) {
+    inputString.trim();
+
+    if (inputString.startsWith("alpha=")) {
+      alpha = inputString.substring(6).toFloat();
+      Serial.print("Updated alpha: "); Serial.println(alpha);
+    } 
+    else if (inputString.startsWith("maxIncrement=")) {
+      maxIncrement = inputString.substring(13).toFloat();
+      Serial.print("Updated maxIncrement: "); Serial.println(maxIncrement);
+    } 
+    else if (inputString.startsWith("decayRate=")) {
+      decayRatePS = inputString.substring(12).toFloat();
+      Serial.print("Updated decayRate: "); Serial.println(decayRatePS);
+    } 
+    else {
+      Serial.println("Unknown command. Use alpha=, maxIncrement=, decayRatePS=");
+    }
+
+    inputString = "";
+    stringComplete = false;
   }
 }
 
@@ -110,11 +180,5 @@ void loop() {
 
   // triggerLamp(0, LED1);
   triggerLamp(0, LED1);
-
-  if (Serial.available()){
-    String input = Serial.readStringUntil('\n');
-    input.trim();
-
-    
-  }
+  handleSerialCommand();
 }

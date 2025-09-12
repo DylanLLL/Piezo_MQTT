@@ -1,7 +1,7 @@
 // ---------- USER CONFIG ----------
 const char* ssid     = "Dylan";
 const char* password = "koenigsegg";
-const char* mqttServer = "192.168.233.222";
+const char* mqttServer = "192.168.37.222";
 const int   mqttPort   = 1883;
 const char* clientID   = "cluster_1";
 const char* topic      = "piezo/1/sensor";
@@ -14,13 +14,13 @@ const int piezoPins[] = {32};  // ADC1 pins
 const int piezoCount = 1;
 float smoothedValues[piezoCount] = {0};
 
-// ---------- Settings ----------
-const float alpha           = 0.10; //0.10
-const float noiseThreshold  = 50.0;
-const float maxIncrement    = 10.0;
-const float decayRatePS     = 200.0; //20.0
-const unsigned long interval         = 25;
-const unsigned long publishInterval  = 35;
+// // ---------- Dance Floor Settings ----------
+// const float alpha           = 0.10; //0.10
+// const float noiseThreshold  = 50.0;
+// const float maxIncrement    = 10.0;
+// const float decayRatePS     = 200.0; //20.0
+// const unsigned long interval         = 25;
+// const unsigned long publishInterval  = 35;
 
 // ---------- Auxiliary variables --------
 
@@ -36,10 +36,13 @@ unsigned long lastPublishMillis = 0;
 #define LED4 19
 float energyThreshold = 40.0;
 
-// // ---------- Energy Harvester Settings ----------
-// const float alpha           = 0.07; //0.10
-// const float noiseThreshold  = 50.0;
-// const float maxIncrement    = 10.0;
-// const float decayRatePS     = 175.0; //20.0
-// const unsigned long interval         = 25;
-// const unsigned long publishInterval  = 35;
+// ---------- Energy Harvester Settings ----------
+float alpha           = 0.07; //0.10
+float noiseThreshold  = 50.0;
+float maxIncrement    = 10.0;
+float decayRatePS     = 175.0; //20.0
+unsigned long interval         = 15;
+unsigned long publishInterval  = 25;
+
+String inputString = "";  // buffer for serial input
+bool stringComplete = false;
